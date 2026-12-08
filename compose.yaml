@@ -1,0 +1,53 @@
+name: sentinelsoc
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sentinelsoc
+      POSTGRES_USER: sentinelsoc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run the setup script first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sentinelsoc"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    image: sentinelsoc-app:local
+    build: .
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    environment:
+      DATABASE_URL: postgresql+psycopg://sentinelsoc:${POSTGRES_PASSWORD}@db/sentinelsoc
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:18473}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run the setup script first}
+      DEMO_ANALYST_PASSWORD: ${DEMO_ANALYST_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      AI_REQUEST_TIMEOUT_SECONDS: ${AI_REQUEST_TIMEOUT_SECONDS:-30}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
+      SERVE_WEB: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-18473}:8000"
+  scheduler:
+    image: sentinelsoc-app:local
+    profiles: ["scheduler"]
+    command: [".venv/bin/python", "-m", "app.scheduler"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://sentinelsoc:${POSTGRES_PASSWORD}@db/sentinelsoc
+      DETECTION_INTERVAL_SECONDS: ${DETECTION_INTERVAL_SECONDS:-300}
+      DETECTION_LOOKBACK_HOURS: ${DETECTION_LOOKBACK_HOURS:-168}
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  pgdata:

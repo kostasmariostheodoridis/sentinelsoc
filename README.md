@@ -1,5 +1,7 @@
 # SentinelSOC
 
+[![SentinelSOC CI](https://github.com/kostasmariostheodoridis/sentinelsoc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kostasmariostheodoridis/sentinelsoc/actions/workflows/ci.yml)
+
 **Intelligent Security Monitoring & Incident Response Platform**
 
 Version 1.0.0 · Konstantinos Theodoridis · `kostasmariostheodoridis`
